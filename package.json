@@ -1,0 +1,23 @@
+{
+  "name": "colab-cs",
+  "version": "1.0.0",
+  "description": "Real-time collaborative study board for computer science students",
+  "private": true,
+  "scripts": {
+    "dev": "vercel dev",
+    "start": "vercel dev",
+    "deploy": "vercel --prod"
+  },
+  "engines": {
+    "node": ">=18.x"
+  },
+  "keywords": [
+    "collaboration",
+    "education",
+    "monaco",
+    "firebase",
+    "katex",
+    "computer-science"
+  ],
+  "license": "MIT"
+}

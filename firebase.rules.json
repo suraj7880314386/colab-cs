@@ -1,0 +1,32 @@
+{
+  "rules": {
+    "rooms": {
+      "$room": {
+        ".read": true,
+        ".write": true,
+
+        "code": {
+          "$lang": {
+            ".validate": "newData.hasChildren(['text','by','at']) && newData.child('text').isString() && newData.child('text').val().length < 200000 && newData.child('by').isString() && newData.child('by').val().length < 40 && newData.child('at').isNumber()"
+          }
+        },
+
+        "corrections": {
+          "$id": {
+            ".validate": "newData.hasChildren(['name','line','fix','by','at']) && newData.child('name').val().length < 40 && newData.child('fix').val().length < 1000 && newData.child('at').isNumber()"
+          }
+        },
+
+        "presence": {
+          "$uid": {
+            ".validate": "newData.child('at').isNumber() && newData.child('name').val().length < 40"
+          }
+        },
+
+        "problem": {
+          ".validate": "newData.child('html').isString() && newData.child('html').val().length < 50000"
+        }
+      }
+    }
+  }
+}

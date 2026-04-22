@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="CoLab.cs — a free, real-time collaborative study board for computer-science students. Live code, math, and corrections." />
+<meta name="theme-color" content="#f4efe6" />
+<title>CoLab.cs — Real-Time Study Board</title>
+
+<!-- Social preview -->
+<meta property="og:title" content="CoLab.cs — Real-Time CS Study Board" />
+<meta property="og:description" content="Live code editor, math rendering, and correction threads for CS students." />
+<meta property="og:type" content="website" />
+
+<!-- Favicon (inline SVG) -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231a1613'/%3E%3Ctext x='50' y='72' font-family='Georgia,serif' font-size='70' font-weight='900' text-anchor='middle' fill='%23f4efe6'%3E∑%3C/text%3E%3C/svg%3E" />
+
+<!-- Tailwind (CDN) -->
+<script src="https://cdn.tailwindcss.com"></script>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,800;1,9..144,500&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+
+<!-- KaTeX -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+<script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+
+<!-- Monaco Editor -->
+<script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.44.0/min/vs/loader.js"></script>
+
+<!-- Firebase (compat) -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+
+<!-- Our styles -->
+<link rel="stylesheet" href="/styles.css" />
+
+<!-- Tailwind theme tokens -->
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        fontFamily: {
+          display: ['Fraunces', 'Georgia', 'serif'],
+          sans:    ['"Inter Tight"', 'system-ui', 'sans-serif'],
+          mono:    ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+        },
+        colors: {
+          paper:     '#f4efe6',
+          ink:       '#1a1613',
+          rule:      '#2a2420',
+          accent:    '#d64933',
+          highlight: '#f4c430',
+          muted:     '#7a6f63',
+          green:     '#2d6a4f',
+        },
+      },
+    },
+  };
+</script>
+</head>
+<body class="min-h-screen">
+
+<!-- ============== TOP BAR ============== -->
+<header class="border-b-2 border-ink relative">
+  <div class="max-w-[1400px] mx-auto px-6 py-4 flex items-center justify-between gap-6 flex-wrap">
+    <div class="flex items-center gap-4">
+      <div class="w-11 h-11 bg-ink text-paper flex items-center justify-center display font-extrabold text-2xl">∑</div>
+      <div>
+        <div class="display text-2xl font-extrabold leading-none">CoLab<span class="text-accent">.cs</span></div>
+        <div class="kicker mt-0.5">A study board for computer scientists</div>
+      </div>
+    </div>
+
+    <div class="hidden md:flex items-center gap-3 mono text-xs">
+      <span class="ticket">ROOM</span>
+      <input id="roomInput" class="field !py-1.5 !px-2 !w-44" value="algo-101" />
+      <button id="joinRoomBtn" class="btn !py-1.5 !px-3">Join</button>
+      <button id="shareRoomBtn" class="btn-ghost btn !py-1.5 !px-3" title="Copy shareable link">↗ Share</button>
+    </div>
+
+    <div class="flex items-center gap-3 flex-wrap">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-green pulse" id="connDot"></span>
+        <span class="kicker" id="connStatus">connecting</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <span class="kicker">YOU</span>
+        <input id="nameInput" placeholder="your name" class="field !py-1.5 !px-2 !w-28" />
+      </div>
+    </div>
+  </div>
+
+  <div class="bg-ink text-paper py-1 overflow-hidden">
+    <div class="mono text-[11px] tracking-widest whitespace-nowrap flex gap-8 px-6 opacity-80 marquee">
+      <span>● LIVE COLLAB</span>
+      <span>● MONACO × FIREBASE</span>
+      <span>● KATEX RENDERING</span>
+      <span>● BIG-O: O(N log N)</span>
+      <span>● FREE FOREVER</span>
+      <span>● WRITE ONCE — EDIT TOGETHER</span>
+      <span>● LIVE COLLAB</span>
+      <span>● MONACO × FIREBASE</span>
+    </div>
+  </div>
+</header>
+
+<!-- ============== MAIN GRID ============== -->
+<main class="max-w-[1400px] mx-auto px-6 py-8 grid grid-cols-12 gap-6">
+
+  <!-- LEFT — QUESTION & MATH -->
+  <section class="col-span-12 lg:col-span-5 space-y-6">
+
+    <article class="stamp-accent p-6 relative noise">
+      <div class="flex items-center justify-between mb-3">
+        <span class="ticket">Problem · 01</span>
+        <span class="kicker">editable · live</span>
+      </div>
+
+      <h1 class="display text-4xl font-extrabold leading-[1.05] mb-3">
+        The <em class="marker not-italic">K-th</em> smallest element in an unsorted array.
+      </h1>
+
+      <div id="problemBody" class="space-y-3 text-[15px] leading-relaxed" contenteditable="true" spellcheck="false">
+        <p>
+          Given an array <code class="mono bg-ink text-paper px-1.5 py-0.5 text-[13px]">arr[]</code>
+          of <strong>N</strong> distinct integers and a positive integer <strong>K</strong>,
+          find the K-th smallest element in the array.
+        </p>
+        <p>
+          <span class="kicker block mb-1">Constraints</span>
+          $1 \leq N \leq 10^5$, &nbsp; $1 \leq K \leq N$, &nbsp; $-10^9 \leq \text{arr}[i] \leq 10^9$.
+        </p>
+        <p>
+          <span class="kicker block mb-1">Complexity targets</span>
+          Naïve sort: $O(N \log N)$ · Quickselect (avg): $O(N)$ · Worst-case Quickselect: $O(N^2)$.
+        </p>
+        <p>
+          <span class="kicker block mb-1">Partition recurrence</span>
+          $T(N) = T(N/2) + O(N) \;\Rightarrow\; T(N) = O(N)$ by the Master Theorem.
+        </p>
+      </div>
+
+      <div class="mt-4 flex items-center gap-3 flex-wrap">
+        <button id="renderMathBtn" class="btn-ghost btn !py-2 !px-3 !text-[11px]">↺ Re-render Math</button>
+        <span class="scribble text-sm">↳ write LaTeX inline like $O(\log n)$</span>
+      </div>
+    </article>
+
+    <article class="stamp p-6 relative">
+      <div class="flex items-center justify-between mb-3">
+        <span class="ticket">Scratch · worked example</span>
+      </div>
+      <div class="mono text-[13px] leading-7 space-y-1 border-l-2 border-rule pl-4">
+        <div>arr = [ 7, 10, 4, 3, 20, 15 ],  K = 3</div>
+        <div>pivot ← 10  →  L=[7,4,3], R=[20,15]</div>
+        <div>|L| = 3  ==  K  →  answer is <span class="marker">max(L) = 7</span></div>
+      </div>
+      <div class="mt-4 text-[14px]">
+        Expected output: $\boxed{7}$
+      </div>
+    </article>
+
+  </section>
+
+  <!-- RIGHT — LIVE EDITOR -->
+  <section class="col-span-12 lg:col-span-7 space-y-6">
+
+    <article class="stamp p-0 relative">
+      <div class="flex items-end justify-between px-4 pt-4 border-b border-rule flex-wrap gap-2">
+        <div class="flex items-end gap-0">
+          <button data-lang="cpp"    class="lang-tab active">C++</button>
+          <button data-lang="python" class="lang-tab">Python</button>
+          <button data-lang="java"   class="lang-tab">Java</button>
+        </div>
+
+        <div class="flex items-center gap-3 pb-2">
+          <span class="kicker">editors online</span>
+          <div id="presenceList" class="flex items-center gap-1"></div>
+          <span class="ticket blink" id="typingIndicator" style="display:none;">someone typing</span>
+        </div>
+      </div>
+
+      <div id="editor"></div>
+
+      <div class="flex items-center justify-between px-4 py-3 bg-ink text-paper mono text-[11px] flex-wrap gap-2">
+        <div class="flex items-center gap-4">
+          <span>► LIVE</span>
+          <span id="cursorPos">Ln 1, Col 1</span>
+          <span id="charCount">0 chars</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="resetCodeBtn" class="btn-ghost btn !py-1 !px-2 !text-[10px] !text-paper !border-paper/50 hover:!bg-paper hover:!text-ink">reset</button>
+          <button id="copyCodeBtn"  class="btn-ghost btn !py-1 !px-2 !text-[10px] !text-paper !border-paper/50 hover:!bg-paper hover:!text-ink">copy</button>
+        </div>
+      </div>
+    </article>
+
+    <div class="torn"></div>
+
+    <!-- MISTAKE & CORRECTION BOARD -->
+    <article class="stamp p-6 relative noise">
+      <div class="flex items-start justify-between mb-4 flex-wrap gap-4">
+        <div>
+          <span class="ticket">Board · 03</span>
+          <h2 class="display text-3xl font-extrabold mt-2">Mistakes &amp; Corrections</h2>
+          <p class="text-muted text-sm mt-1">Spot a bug? Drop a line number and a fix. Everyone sees it instantly.</p>
+        </div>
+        <div class="text-right">
+          <div class="display text-5xl font-extrabold leading-none" id="correctionCount">0</div>
+          <div class="kicker">entries</div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-12 gap-3 mb-4">
+        <input id="cName"  placeholder="Your name"                 class="field col-span-12 md:col-span-3" />
+        <input id="cLine"  type="number" min="1" placeholder="Line #" class="field col-span-4 md:col-span-2" />
+        <input id="cWrong" placeholder="What was wrong (optional)" class="field col-span-8 md:col-span-3" />
+        <input id="cFix"   placeholder="Correct code / fix"         class="field col-span-12 md:col-span-3" />
+        <button id="cSubmit" class="btn col-span-12 md:col-span-1">Post</button>
+      </div>
+
+      <div id="correctionList" class="space-y-3"></div>
+
+      <div id="emptyState" class="text-center py-10 border border-dashed border-rule">
+        <div class="display italic text-2xl text-muted">No corrections yet.</div>
+        <div class="kicker mt-2">Be the first to catch a bug.</div>
+      </div>
+    </article>
+
+  </section>
+</main>
+
+<!-- FOOTER -->
+<footer class="border-t-2 border-ink mt-12">
+  <div class="max-w-[1400px] mx-auto px-6 py-5 flex flex-wrap items-center justify-between gap-4">
+    <div class="mono text-[11px] text-muted">
+      CoLab.cs · Monaco · KaTeX · Firebase RTDB · deployed on Vercel
+    </div>
+    <div class="mono text-[11px]">
+      <span class="kicker">shortcut</span>
+      <kbd class="mono bg-ink text-paper px-1.5 py-0.5">Ctrl</kbd> + <kbd class="mono bg-ink text-paper px-1.5 py-0.5">/</kbd> toggle comment
+    </div>
+  </div>
+</footer>
+
+<!-- App script -->
+<script src="/app.js"></script>
+</body>
+</html>
